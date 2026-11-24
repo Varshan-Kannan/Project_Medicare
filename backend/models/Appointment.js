@@ -1,8 +1,5 @@
 const mongoose = require('mongoose');
-
-const DEPARTMENTS = ['General Medicine', 'Cardiology', 'Dermatology', 'Orthopaedics', 'Paediatrics'];
-const TIME_SLOTS = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
-const STATUSES = ['Scheduled', 'Completed', 'Cancelled'];
+const { DEPARTMENTS, TIME_SLOTS, STATUSES } = require('../config/doctors');
 
 const appointmentSchema = new mongoose.Schema(
   {

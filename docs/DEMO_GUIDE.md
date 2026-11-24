@@ -6,12 +6,15 @@ Run the tools in Kali Linux or WSL from the project root. 📸 = take a screensh
 ```bash
 git checkout baseline-v1
 ```
-Start backend + frontend (see README), then in the browser:
-- [ ] Register a user 📸
+Start backend + frontend (see README; run `npm run seed` once in `backend/` to create the hospital account), then in the browser:
+- [ ] Register a patient 📸
 - [ ] Log in; try a wrong password (rejected) 📸
-- [ ] Add, view, edit, delete an appointment 📸
+- [ ] Book an appointment: department → doctor dropdown → date → time 📸
+- [ ] View it under My appointments; edit it; cancel one; delete one 📸
+- [ ] Log out, sign in as hospital staff: overview, confirm a booking, mark one completed 📸
+- [ ] Hospital: All appointments with search/filters, Doctors page 📸
 - [ ] Log out
-- [ ] Open `http://localhost:5000/api/appointments` with no token → 401 📸
+- [ ] Open `http://localhost:5001/api/appointments` with no token → 401 📸
 - [ ] MongoDB Compass/Atlas: `users` collection shows a bcrypt hash (`$2a$10$...`) 📸
 - [ ] `git status` showing `.env` is NOT tracked 📸
 

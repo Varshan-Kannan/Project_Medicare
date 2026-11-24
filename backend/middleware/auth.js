@@ -18,4 +18,14 @@ async function protect(req, res, next) {
   }
 }
 
-module.exports = { protect };
+// Authorization by role: only the listed roles may use the route
+function authorize(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ message: 'You do not have permission to do this' });
+    }
+    next();
+  };
+}
+
+module.exports = { protect, authorize };

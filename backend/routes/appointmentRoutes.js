@@ -1,12 +1,12 @@
 const express = require('express');
 const Appointment = require('../models/Appointment');
 const asyncHandler = require('../middleware/asyncHandler');
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Every appointment route requires a logged-in user
-router.use(protect);
+// Every appointment route requires a logged-in patient
+router.use(protect, authorize('patient'));
 
 // GET /api/appointments - list the logged-in user's appointments
 router.get(

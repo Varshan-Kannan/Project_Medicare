@@ -1,5 +1,12 @@
+import { mockApi } from './mockApi.js';
+
+// Start with VITE_DEMO=true to use the browser-only demo backend (no Express/MongoDB)
+const DEMO = import.meta.env.VITE_DEMO === 'true';
+
 // Small fetch helper: adds the JWT and turns API errors into readable messages
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, options = {}) {
+  if (DEMO) return mockApi(path, options);
+  const { method = 'GET', body } = options;
   const token = localStorage.getItem('token');
   const res = await fetch(`/api${path}`, {
     method,
@@ -18,7 +25,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   if (!res.ok) {
     const details = Array.isArray(data.errors) ? data.errors.join(', ') : '';
-    throw new Error(details || data.message || 'Something went wrong');
+    throw new Error(details || data.message || 'Cannot reach the server. Is the backend running?');
   }
   return data;
 }

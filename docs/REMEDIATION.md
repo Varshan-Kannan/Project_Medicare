@@ -17,7 +17,7 @@ app.use(helmet());
 const appointment = await Appointment.create({ createdBy: req.user._id, ...req.body });
 const appointment = await Appointment.findByIdAndUpdate(req.params.id, req.body, { new: true });
 ```
-**After:** `middleware/validate.js` checks types/formats and copies only allowed fields into `req.validated`.
+**After:** `middleware/validate.js` checks types/formats (the doctor must be on the list for the chosen department) and copies only allowed fields into `req.validated`. Patients may only set the status to Cancelled; confirming and completing is done by hospital staff.
 ```js
 const { status, ...fields } = req.validated;
 const appointment = await Appointment.create({ ...fields, createdBy: req.user._id });
@@ -45,7 +45,7 @@ if (!appointment) return res.status(404).json({ message: 'Appointment not found'
 ## FIX-6 Safe query construction
 **Before:** `User.findOne({ email: req.body.email })`
 **After:** `validateLogin` rejects anything that is not a string, the route uses `req.validated.email`, and `mongoose.set('sanitizeFilter', true)` adds a second layer.
-**Verify:** `{"email": {"$ne": null}}` → `400`. Semgrep custom rule: 0 findings.
+**Verify:** `{"email": {"$regex": "^user"}}` → `400`. Semgrep custom rule: 0 findings.
 
 ## Results summary
 
@@ -56,5 +56,5 @@ if (!appointment) return res.status(404).json({ message: 'Appointment not found'
 | W3 Secret | Forged token → 200 | Forged token → 401 |
 | W4 IDOR | view/edit/delete → 200 | 404 |
 | W5 Errors | Stack trace returned | Generic message |
-| W6 NoSQL injection | Login bypass → 200 | 400 |
+| W6 NoSQL injection | Login with a `$regex` email → 200 | 400 |
 | App still works | Yes | Yes |

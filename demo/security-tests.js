@@ -4,7 +4,7 @@
  * Runs one safe test for each of the 6 weaknesses and prints VULNERABLE or FIXED.
  * Run it once on baseline-v1 (save as "before") and once on secure-v2 (save as "after").
  *
- *   node demo/security-tests.js                       -> tests http://localhost:5000
+ *   node demo/security-tests.js                       -> tests http://localhost:5001
  *   node demo/security-tests.js --out reports/before/security-tests.json
  *
  * Needs Node 18+ (built-in fetch). No extra packages. Creates synthetic test users only.
@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 
 const args = process.argv.slice(2);
-const BASE = (args.find((a) => a.startsWith('http')) || 'http://localhost:5000').replace(/\/$/, '');
+const BASE = (args.find((a) => a.startsWith('http')) || 'http://localhost:5001').replace(/\/$/, '');
 const outIndex = args.indexOf('--out');
 const OUT = outIndex >= 0 ? args[outIndex + 1] : null;
 
@@ -144,13 +144,14 @@ async function main() {
   const leaks = /stack|at .*\.js|CastError|node_modules/i.test(body);
   record(5, 'Information disclosure (error details)', leaks, `HTTP ${err.status}: ${body.slice(0, 120)}${body.length > 120 ? '...' : ''}`);
 
-  // 6. NoSQL injection in login: no email needed
-  const inj = await call('POST', '/api/auth/login', { body: { email: { $ne: null }, password: PASSWORD } });
+  // 6. NoSQL injection in login: a regex operator instead of an email address,
+  // so the attacker logs in without knowing anyone's exact email
+  const inj = await call('POST', '/api/auth/login', { body: { email: { $regex: '^user' }, password: PASSWORD } });
   record(
     6,
     'NoSQL injection (login)',
     inj.status === 200,
-    `email = {"$ne": null} -> HTTP ${inj.status}` + (inj.status === 200 ? ` (logged in as ${inj.data.user.email})` : '')
+    `email = {"$regex": "^user"} -> HTTP ${inj.status}` + (inj.status === 200 ? ` (logged in as ${inj.data.user.email})` : '')
   );
 
   // Functional check: the app still works for a normal user
