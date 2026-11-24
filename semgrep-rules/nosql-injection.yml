@@ -1,0 +1,28 @@
+rules:
+  - id: request-data-in-mongoose-query
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      User input from the request is used directly inside a MongoDB query filter.
+      An attacker can send an object such as {"$ne": null} instead of a string and change
+      what the query matches (NoSQL operator injection). Check that the value is a string
+      before using it in a query.
+    metadata:
+      category: security
+      cwe: "CWE-943: Improper Neutralization of Special Elements in Data Query Logic"
+      owasp: "A03:2021 - Injection"
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: req.body
+          - pattern: req.query
+    pattern-sanitizers:
+      - pattern: String(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $MODEL.find($FILTER, ...)
+              - pattern: $MODEL.findOne($FILTER, ...)
+              - pattern: $MODEL.countDocuments($FILTER, ...)
+              - pattern: $MODEL.deleteMany($FILTER, ...)
+          - focus-metavariable: $FILTER

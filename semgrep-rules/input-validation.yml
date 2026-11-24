@@ -1,0 +1,17 @@
+rules:
+  - id: direct-request-body-in-create
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The request body is passed directly to a database create/update call.
+      The client can then set fields it should not control (for example createdBy or status).
+      Validate and allowlist request fields before creating or updating a database record.
+    metadata:
+      category: security
+      cwe: "CWE-915: Improperly Controlled Modification of Dynamically-Determined Object Attributes"
+      owasp: "A04:2021 - Insecure Design / A08:2021 - Software and Data Integrity Failures"
+    pattern-either:
+      - pattern: $MODEL.create(req.body)
+      - pattern: '$MODEL.create({..., ...req.body, ...})'
+      - pattern: $MODEL.findByIdAndUpdate($ID, req.body, ...)
+      - pattern: $MODEL.updateOne($FILTER, req.body, ...)
