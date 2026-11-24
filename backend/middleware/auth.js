@@ -8,8 +8,8 @@ async function protect(req, res, next) {
   if (!token) return res.status(401).json({ message: 'Not authorized, please log in' });
 
   try {
-    // WEAKNESS-3: hardcoded JWT secret (should come from process.env.JWT_SECRET)
-    const decoded = jwt.verify(token, 'medicare-dev-secret-2026');
+    // FIX-3: secret comes from the environment (.env), not from the source code
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     req.user = await User.findById(decoded.id);
     if (!req.user) return res.status(401).json({ message: 'Not authorized, please log in' });
     next();

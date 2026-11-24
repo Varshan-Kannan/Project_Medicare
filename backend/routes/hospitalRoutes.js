@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Appointment = require('../models/Appointment');
 const { STATUSES } = require('../models/Appointment');
 const asyncHandler = require('../middleware/asyncHandler');
@@ -24,6 +25,9 @@ router.get(
 router.patch(
   '/appointments/:id/status',
   asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid appointment ID' });
+    }
     const { status } = req.body;
     if (!STATUSES.includes(status)) return res.status(400).json({ message: 'Invalid status' });
     const appointment = await Appointment.findByIdAndUpdate(req.params.id, { status }, { new: true }).populate(
