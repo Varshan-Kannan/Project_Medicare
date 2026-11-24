@@ -1,0 +1,35 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  semgrep:
+    name: Semgrep SAST
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Semgrep - built-in rules (report)
+        run: |
+          mkdir -p reports/ci
+          semgrep scan --config auto --exclude node_modules --exclude dist --exclude build \
+            --json --output reports/ci/semgrep.json . || true
+
+      - name: Semgrep - custom rules (fails the build on a finding)
+        run: semgrep scan --config semgrep-rules/ --error backend/
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: reports/ci/
+
+  # TODO (Phase 4): add TruffleHog secret scan job here
+  # TODO (Phase 3): add OWASP ZAP baseline scan job here (needs the app running in CI)
