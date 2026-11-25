@@ -14,6 +14,7 @@ const errorHandler = require('./middleware/errorHandler');
 // so they are treated as plain values, not query operators
 mongoose.set('sanitizeFilter', true);
 
+// nosemgrep: express-check-csurf-middleware-usage -- reviewed: login token is sent in the Authorization header (no cookies), so CSRF does not apply
 const app = express();
 
 // FIX-1: security headers (CSP, X-Content-Type-Options, X-Frame-Options, HSTS, ...)

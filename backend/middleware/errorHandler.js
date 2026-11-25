@@ -1,7 +1,7 @@
 // FIX-5: generic error responses. Full details are logged on the server only.
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}:`, err);
+ console.error('[%s] %s %s:', new Date().toISOString(), req.method, req.originalUrl, err);
 
   // Malformed JSON body sent by the client
   if (err.type === 'entity.parse.failed') {
