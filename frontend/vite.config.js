@@ -2,10 +2,10 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import crypto from 'node:crypto';
 
-// ZAP FIX: security headers on EVERY response from the dev server.
-// CSP: instead of 'unsafe-inline' for scripts, we allow ONLY the exact
-// inline script Vite/React adds, using its SHA-256 hash (worked out automatically).
-let inlineScriptHashes = [];
+// ZAP FIX: security headers on EVERY response (dev server AND production preview).
+// Production build: strict CSP with no 'unsafe-inline' at all.
+let inlineScriptHashes = []; // hash of the one inline script Vite/React adds in dev mode
+let devMode = false;
 
 function buildHeaders() {
   return {
@@ -14,11 +14,11 @@ function buildHeaders() {
     'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy': [
       "default-src 'self'",
-      ["script-src 'self'", ...inlineScriptHashes].join(' '), // no unsafe-inline for scripts
-      "style-src 'self' 'unsafe-inline'", // dev mode: Vite injects CSS as inline styles
+      ["script-src 'self'", ...inlineScriptHashes].join(' '),
+      devMode ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'",
       "img-src 'self' data:",
       "font-src 'self' data:",
-      "connect-src 'self' ws://localhost:5173",
+      devMode ? "connect-src 'self' ws://localhost:5173" : "connect-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -27,10 +27,20 @@ function buildHeaders() {
   };
 }
 
+function addHeaders(server) {
+  server.middlewares.use((req, res, next) => {
+    const originalWriteHead = res.writeHead;
+    res.writeHead = function (...args) {
+      for (const [name, value] of Object.entries(buildHeaders())) res.setHeader(name, value);
+      return originalWriteHead.apply(this, args);
+    };
+    next();
+  });
+}
+
 function securityHeadersPlugin() {
   return {
     name: 'security-headers',
-    // After index.html is built, hash every inline <script> in it
     transformIndexHtml: {
       order: 'post',
       handler(html) {
@@ -39,25 +49,13 @@ function securityHeadersPlugin() {
         return html;
       },
     },
-    // Add the headers to every response just before it is sent
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const originalWriteHead = res.writeHead;
-        res.writeHead = function (...args) {
-          for (const [name, value] of Object.entries(buildHeaders())) res.setHeader(name, value);
-          return originalWriteHead.apply(this, args);
-        };
-        next();
-      });
-    },
+    configureServer(server) { devMode = true; addHeaders(server); },
+    configurePreviewServer(server) { devMode = false; inlineScriptHashes = []; addHeaders(server); },
   };
 }
 
 export default defineConfig({
   plugins: [react(), securityHeadersPlugin()],
-  server: {
-    port: 5173,
-    // send /api calls to the Express server (5001: macOS uses 5000 for AirPlay)
-    proxy: { '/api': 'http://localhost:5001' },
-  },
+  server: { port: 5173, proxy: { '/api': 'http://localhost:5001' } },
+  preview: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:5001' } },
 });
