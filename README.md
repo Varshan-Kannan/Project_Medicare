@@ -72,3 +72,32 @@ It tries all 6 weaknesses on your own local app and prints VULNERABLE / FIXED.
 - `docs/REMEDIATION.md` – before-and-after code for each fix
 
 Security testing is only for this app on your own machine / lab environment.
+
+## Run with Docker Compose
+
+```bash
+cp backend/.env.example backend/.env   # then set JWT_SECRET (32+ chars) and the hospital account
+docker compose up --build -d           # mongo + backend + frontend
+docker compose exec backend npm run seed   # create the hospital staff account
+```
+
+Open http://localhost:8080. Stop with `docker compose down` (add `-v` to delete the database volume).
+
+| Service  | Image                     | Notes |
+|----------|---------------------------|-------|
+| mongo    | mongo:7                   | not exposed to the host, data in the `mongo-data` volume |
+| backend  | medicare-backend:v1       | Node 22, production deps only, runs as non-root `node` user |
+| frontend | medicare-frontend:v1      | Vite build served by non-root Nginx, proxies `/api` to the backend, sends CSP and other security headers |
+
+## Security automation (GitHub Actions)
+
+`.github/workflows/security.yml` runs on every push to `main`, every pull request, weekly, and on demand:
+
+| Job | Tool | What it checks |
+|-----|------|----------------|
+| Semgrep SAST | Semgrep (built-in + custom rules) | insecure code, NoSQL injection, missing validation |
+| Secret scan | TruffleHog | secrets anywhere in the git history |
+| DAST | OWASP ZAP | the running API |
+| Dependency audit | `npm audit` | known-vulnerable packages (backend and frontend) |
+| Dockerfile lint | Hadolint | Dockerfile best practices |
+| Containers | Docker Compose + Trivy + ZAP | builds the images, scans them for critical CVEs, starts the full stack and runs ZAP against it |

@@ -1,0 +1,44 @@
+# MediCare - run the whole app with:  docker compose up --build
+# Then open http://localhost:8080
+services:
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    # No "ports": the database is reachable only by the backend, inside the compose network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    image: medicare-backend:v1
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      PORT: "5001"
+      MONGO_URI: mongodb://mongo:27017/medicare
+      CLIENT_URL: http://localhost:8080
+    expose:
+      - "5001"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    image: medicare-frontend:v1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
